@@ -85,3 +85,8 @@ opt-in比較へ破損処理を追加するとき、通常readerのtyped decode�
 - 対話動作が仕様に含まれる場合、実TUIでargv・cwd・stdin/stdout/stderrの接続、実効sandboxとapproval policy、個別承認・拒否・終了を確認する。helper unitや非対話実行だけで代替しない。修復試験はsynthetic fixtureへ限定し、機密値や悪意ある診断文もsyntheticにする。設定の上書き試験には一時的な専用profileを使い、既存設定を変更せず、試験後に自分が作ったprofileだけを削除する。
 - 対話CLIのstdinを起動script用heredocと共用しない。stdinからscriptを読むPythonからexecしても、CLIのstdinがPTYになるとは限らず、EOFやscript断片を認証codeとして読む誤試行を起こし得る。入力が必要な経路はfileからlauncherを起動して接続を確認し、codeは本人が正式な入力先へ渡す。失敗したAskの取消やpreflightの後に依存mutationを無条件実行せず、exit codeと返却stateをgateにする。
 - macOSのPTY captureでは、最後のslaveを閉じてからmasterを読むと未読stdoutが失われた事例がある。子processの終了codeを先に保存し、slaveを保持したままmasterを有限timeoutでdrainしてからdescriptorを閉じる。出力が空なら同じ接続構成でecho等の最小再現を行い、capture不良と製品不良を分ける。対話中の修復証拠と、receipt JSON・終了codeの証拠はそれぞれ記録し、再試験が出力確認だけなら修復成功まで再確認したとは扱わない。
+
+## 専用環境で Runtime の適用モデルを確認する
+
+- `verification-env.py app --runtime` の起動直後に `No agents found` が出たら、専用 API の Dev Owner で `/v1/me/runtime-agents` を確認する。名簿が空なら、対象 head の `db/seed.sql` にある公開テスト用 Agent repo を明示し、専用 Team の Agent 作成 API で Agent を登録する。専用 Project に割り当てると、起動中の launcher が接続できる。環境・認証の準備には対象 head の `docs/reference/verification-env.md` を使う。
+- モデル候補は実 Session で初めて観測される場合がある。対象の各 Agent で短い手動 Session を起動し、完了応答とモデル候補を確認してから Agents 画面で一括変更する。変更前後の Session ID を控え、各 Session の起動時要求、現在の config_options、画面表示を照合する。実行中のモデル変更は、開いたままのヘッダーへの反映と詳細に残る起動時要求を確認できる。
