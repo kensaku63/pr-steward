@@ -82,6 +82,8 @@ gh label create pr-steward --repo <owner/repo> --color 0E8A16 --description "Rev
 
 aachatで先行段階の本番反映を確認するときは、直近の成功したProduction Deployの `production-release-state/target_sha` を取得し、必要な先行コミットがそのSHAに含まれるか `git merge-base --is-ancestor` で確認する。マージ結果、PR CI、本番反映はそれぞれの証拠を記録する。
 
+一括マージは古い順に1件ずつ、毎回 `mergeable` が `UNKNOWN` でなくなるのを待ち、`gh pr merge --merge --admin --match-head-commit <oid>` で行う。先にマージしたPRで後続が `CONFLICTING` になったら、そのPRは上記の明示merge依頼の範囲で解消・検証・通常pushし、新headのCI成功後にマージする。作業中に新たにラベル付与されたPRがないか最後に一覧を再取得する。シェルループは `bash -c` で書く（zshは `set -- $var` で単語分割しないため条件判定が全件skipになる）。
+
 ## 古い分岐点と PR 差分を区別する
 
 PR head の merge-base が指定 base や current base より古いとき、`git diff <base>..<head>` は両 tree の単純比較になる。この出力には base 側だけで進んだ変更の削除が大量に見えることがあるが、それだけで「PR を merge すると既存変更を巻き戻す」と判定しない。
