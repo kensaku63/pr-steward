@@ -33,3 +33,5 @@ SDKROOT="$task_sdk" RUSTFLAGS="-C link-arg=-fuse-ld=$task_lld" \
 同じ原因への無制限な再試行や依存ライブラリの修正を避ける。適用できない環境では元の診断を残し、必要な検証を実行できる環境へ引き継ぐ。
 
 検証例: [[aachat/projects/aachat/pr-steward/docs/pr-steward-audit/1425-a4677c03.md]]。この文書は環境診断の参照情報であり、PR固有の進捗や完了状態はauditを正本とする。
+
+2026-12時点の aachat repo には上記を包む正本 wrapper がある。継承した `SDKROOT` が空や SDK 27 でも、`env -u SDKROOT bash dev/scripts/with-local-rust-validation-env.sh -- <cargo/runner command>` で repo pin の SDK・Rust・lld に揃い、同じ `mis-aligned LINKEDIT` が解消した（`RUSTC_WRAPPER=` で sccache を外す、`target` の dylib 削除だけでは解消しなかった）。まず repo の `docs/reference/testing.md` の「MacでのローカルRust検証」を確認する。検証例: [[aachat/teams/aachat/projects/pr-steward02/docs/pr-steward-audit/3206-41a908a6.md]]。
