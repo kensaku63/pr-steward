@@ -193,6 +193,7 @@ permission failure を未計測や PASS に読み替えず、その operation �
 - aachat の PR CI「Rust checks」は `check.sh quick rust` と列挙した少数の contract test だけを実行し、clippy と大半の `cargo test`（例: `launcher::runtime::`）を skip する。Rust の挙動を変える PR では、CI の成功を対象テストの実行証拠にせず、ローカルで該当 module の test と `cargo clippy -p <crate> --tests -- -D warnings` を実行し、実行件数を記録する。
 - 大きなファイルを module に分割しつつ意味も変える PR は、テスト移動 commit 後の旧ファイル（`git show <rev>:<path>`）と新 module を関数単位で正規化 diff すると、主張された変更と隠れた変更を分けて確認できる。
 - Frontend checks のログが Biome の終了メッセージだけに短縮されていたら、`pnpm --dir web exec biome check --diagnostic-level=error .` でエラー箇所を得る。失敗 head の対象ファイルを、その CI が使った base と照合して、統合で取り込まれた失敗か判別する。
+- aachat の Rust checks が成功しても、ログに `not_applicable: ... server-integration (reason: not required by plan)` とあれば実DB統合テストは実行されていない。DB保存経路を変えるPRでは、repo の隔離DB runner（Macでは `macos-rust-linker.md` の wrapper 経由）で対象テストをローカル実行する。nextest の `--profile ci` は成功したテスト名を出さないため、追加テストの実行を名前で示すときは `--status-level pass` を付ける。
 - 不明な CI 失敗を解消するために無制限な修正 push を繰り返さない。
 - 中断時は branch、未コミット差分、完了済み作業、未完了作業、再開手順を aachat shared document に記録する。
 
