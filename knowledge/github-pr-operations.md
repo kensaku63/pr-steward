@@ -84,6 +84,8 @@ aachatで先行段階の本番反映を確認するときは、直近の成功�
 
 一括マージは古い順に1件ずつ、毎回 `mergeable` が `UNKNOWN` でなくなるのを待ち、`gh pr merge --merge --admin --match-head-commit <oid>` で行う。先にマージしたPRで後続が `CONFLICTING` になったら、そのPRは上記の明示merge依頼の範囲で解消・検証・通常pushし、新headのCI成功後にマージする。作業中に新たにラベル付与されたPRがないか最後に一覧を再取得する。シェルループは `bash -c` で書く（zshは `set -- $var` で単語分割しないため条件判定が全件skipになる）。
 
+複数PRの競合解消を並行して検証するときは `git worktree add` でPRごとのworktreeを作り、Cargoのtargetもworktreeごとに分ける。`CARGO_TARGET_DIR` を共有するとworkspace memberの成果物が衝突し、存在する関数が「not found」になる偽のコンパイルエラーが出る。macOSで `launcher::runtime::prepare` / `startup` のテストが一時ディレクトリのsymlinkで落ちる場合は `TMPDIR=$(cd "$TMPDIR" && pwd -P)` で再実行する。Rustの統合テストtargetは `server_integration` で、`session_command_integration` などはそのmodule。
+
 ## 古い分岐点と PR 差分を区別する
 
 PR head の merge-base が指定 base や current base より古いとき、`git diff <base>..<head>` は両 tree の単純比較になる。この出力には base 側だけで進んだ変更の削除が大量に見えることがあるが、それだけで「PR を merge すると既存変更を巻き戻す」と判定しない。
