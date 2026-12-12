@@ -84,6 +84,8 @@ aachatで先行段階の本番反映を確認するときは、直近の成功�
 
 一括マージは古い順に1件ずつ、毎回 `mergeable` が `UNKNOWN` でなくなるのを待ち、`gh pr merge --merge --admin --match-head-commit <oid>` で行う。先にマージしたPRで後続が `CONFLICTING` になったら、そのPRは上記の明示merge依頼の範囲で解消・検証・通常pushし、新headのCI成功後にマージする。作業中に新たにラベル付与されたPRがないか最後に一覧を再取得する。シェルループは `bash -c` で書く（zshは `set -- $var` で単語分割しないため条件判定が全件skipになる）。
 
+マージ用ループは、PR本文の「merge前の条件」「Draft」記載の照合を済ませたPRだけを対象にする。新規ラベル分を「表示しつつ同じループでマージ」すると、条件を読む前にマージされる。条件が残るPRは、マージ対象headでの充足がauditに記録されているか先に確認する。main へのpushではCIが走らないので、統合後の確認は最終mainをcheckoutして高速チェックで行い、先に `pnpm --dir web install --frozen-lockfile` を実行する（取り込んだPRが依存を追加していると型エラーに見える）。検証中にもラベルは増えるため、一覧の再取得は検証完了後にも行う。
+
 複数PRの競合解消を並行して検証するときは `git worktree add` でPRごとのworktreeを作り、Cargoのtargetもworktreeごとに分ける。`CARGO_TARGET_DIR` を共有するとworkspace memberの成果物が衝突し、存在する関数が「not found」になる偽のコンパイルエラーが出る。macOSで `launcher::runtime::prepare` / `startup` のテストが一時ディレクトリのsymlinkで落ちる場合は `TMPDIR=$(cd "$TMPDIR" && pwd -P)` で再実行する。Rustの統合テストtargetは `server_integration` で、`session_command_integration` などはそのmodule。
 
 ## 古い分岐点と PR 差分を区別する
