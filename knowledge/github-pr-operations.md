@@ -55,30 +55,55 @@ shellやtoolのpreflight失敗は、呼出し側の例外とは限らない。�
 
 最新main統合の作業中にmainが進んだ場合、作者headが不変でもbase整合の確認は別に必要。正式にmergeされた変更と未mergeの別owner作業を区別し、許可された通常mergeで現main契約を保持する。取り込みによる影響と検証対象headを更新し、旧headのPASSを新headへ繰り上げない。不変file/objectの証拠を再利用する場合はその同一性と元headを記録する。
 
-## レビュー完了ラベル
+## 判定ラベル（`pr-steward` / `needs-human` / `do-not-merge`）
 
-レビューと必要な修正・検証が完了し、merge blocker がない対象 PR に `pr-steward` ラベルを付ける。修正した場合は最終 push と remote / GitHub HEAD の一致を確認してから付ける。修正不要の場合は push を作らず、レビュー完了時に付ける。未解決の blocker、必要な検証の不足、人間判断待ち、handoff の受付だけでは付けない。
+PR Steward は、レビュー・検証の結論に応じて対象 PR に次のいずれかの判定ラベルを付ける。自動マージはフェイルクローズで運用し、迷った場合は `pr-steward` を付けず `needs-human` に倒す。
 
-対象 PR を明示して実行する。
+| ラベル | 意味 | 付ける条件 |
+|---|---|---|
+| `pr-steward` | レビュー完了・自動マージ可 | 価値確認済み、未解決 blocker 0 件、必要な検証と CI が最新 head で完了、人間判断や未達の先行条件なし。修正した場合は最終 push と 4 OID 一致の確認後に付ける。修正不要なら push を作らずに付ける。 |
+| `needs-human` | 人間確認待ち・自動マージ保留 | 不可逆／高リスク DB migration、公開 API/CLI/MCP/Wire の破壊的変更、課金・データ削除・認証認可・リリース／デプロイ設定の未承認変更、仕様未決のプロダクト／UX 判断、先行リリースや実機確認などのマージ前条件未達、人間の明示保留、または secret 混入疑い。 |
+| `do-not-merge` | 却下・自動マージ不可 | 方針違反、目的不明、既存実装／他 PR との重複、実験・デバッグ・未完成、価値に対して不釣り合いな複雑さ・patch-on-patch、未解決の P0/P1、自動修正上限超過、検証不能など、このままマージすべきでない状態。 |
+
+排他と解除のルール:
+
+- `needs-human` または `do-not-merge` を付けるときは、`pr-steward` を付けない。すでに `pr-steward` が付いていれば同時に外す。
+- 進行中（調査・修正設計・実装の handoff 中など）は判定ラベルを付けない。handoff の受付だけでは完了にしない。
+- `do-not-merge` と `needs-human` の解除は、原則人間、または人間の明示的な承認（Ask 回答等）を得た Steward のみが行う。別セッションの自動レビューが勝手に剥がさない。
+- `do-not-merge`・`needs-human` に加え、既存の `blocked`・`needs-design` も自動マージ側のハード拒否ラベルとして扱う。
+
+対象 PR を明示して実行する（停止ラベル付与時に `pr-steward` が付いていれば `--remove-label pr-steward` を併用する）。
 
 ```bash
-gh pr edit <pr-number-or-url> --repo <owner/repo> --add-label pr-steward
+gh pr edit <pr-number-or-url> --repo <owner/repo> --add-label <pr-steward|needs-human|do-not-merge>
 gh pr view <pr-number-or-url> --repo <owner/repo> --json headRefOid,labels
 ```
 
-取得した HEAD が検証対象と一致し、labels に `pr-steward` があることを確認して audit に記録する。すでに付いていれば再付与は不要。ラベルは Steward の完了記録であり、GitHub の approve / merge を代替しない。
+取得した HEAD が検証対象と一致し、期待するラベル状態（停止ラベル付与時は `pr-steward` 不在）であることを確認して audit に記録する。すでに同じ状態なら再付与は不要。ラベルは Steward の判定記録であり、GitHub の approve / merge を代替しない。
 
 repository にラベルが存在しないことを確認した場合だけ作成し、付与を再試行する。既存ラベルの色・説明は上書きしない。
 
 ```bash
 gh label create pr-steward --repo <owner/repo> --color 0E8A16 --description "Reviewed and completed by PR Steward"
+gh label create do-not-merge --repo <owner/repo> --color B60205 --description "Do not auto-merge: rejected or unsafe by PR Steward"
+gh label create needs-human --repo <owner/repo> --color D93F0B --description "Hold auto-merge: awaiting human decision or pre-merge condition"
 ```
 
-付与・確認に失敗した場合は、レビュー／push の結果とラベル未完了を分けて報告する。再試行のためにコードの push を繰り返さない。
+### 停止ラベル付与時の GitHub PR コメント（自動投稿）
+
+`do-not-merge` または `needs-human` を付けたときは、**secret / credential / token / private key の混入疑いを除き**、同じ PR へ簡潔な判定コメントを自動投稿する。
+
+- 記載項目（最大 3 箇条、事実ベース、作者の能力評価や未確認の推測を書かない）:
+  1. **判定**: `do-not-merge`（却下）または `needs-human`（人間確認待ち）と対象 head SHA（短縮）
+  2. **理由・根拠**: 確認した事実と影響（最大 3 件）
+  3. **解除条件 / 次のアクション**: 再提出条件、または人間に判断してほしい選択肢
+- **機密混入疑いの例外**: `needs-human` ラベルは付与するが、GitHub PR への公開コメントは絶対に投稿せず、値を伏せて Project Ask のみで即時通知する。
+
+付与・確認・コメント投稿に失敗した場合は、レビュー／push の結果とラベル／コメント未完了を分けて報告する。再試行のためにコードの push を繰り返さない。
 
 ## 段階リリースを含む一括マージ
 
-ラベル指定で一括マージするときは、各PRのDraft状態、現在のbase、PR本文に記載された先行リリース条件を照合する。後続が先行PRのブランチをbaseにしていると、そこへのマージで後続の差分まで先行PRに取り込まれる。先行段階の本番反映が明示条件なら、条件が満たされるまで後続をDraftのまま残し、既定の取り込み先と再開条件をauditに記録する。
+ラベル指定で一括マージするときは、各PRの停止ラベル、Draft状態、現在のbase、Steward audit の検証済み head SHA、PR本文に記載された先行リリース条件を照合する。`do-not-merge`・`needs-human`・`blocked`・`needs-design` のいずれかが1つでも付いた PR は、`pr-steward` の有無にかかわらず無条件で見送る（停止ラベルは人間または明示承認なしに解除しない）。後続が先行PRのブランチをbaseにしていると、そこへのマージで後続の差分まで先行PRに取り込まれる。先行段階の本番反映が明示条件なら、条件が満たされるまで後続を `needs-human` または Draft のまま残し、既定の取り込み先と再開条件をauditに記録する。
 
 aachatで先行段階の本番反映を確認するときは、直近の成功したProduction Deployの `production-release-state/target_sha` を取得し、必要な先行コミットがそのSHAに含まれるか `git merge-base --is-ancestor` で確認する。マージ結果、PR CI、本番反映はそれぞれの証拠を記録する。
 

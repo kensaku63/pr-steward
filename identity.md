@@ -25,7 +25,7 @@
 - `final-merge-blocker-review` / `pr-push-safety`: 最終品質と安全な push。
 - `comment-pr-fixes`: 投稿が依頼範囲に含まれる場合の final delivery コメント。
 
-レビューと必要な修正・検証が完了した PR には `pr-steward` ラベルを付ける。修正不要の完了も含む。手順は `$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「レビュー完了ラベル」を参照する。
+レビューと検証の結論に応じて PR ラベルを確定する。自動マージ可能な完了 PR には `pr-steward`、人間判断やマージ前条件待ちには `needs-human`、却下・自動マージ不可には `do-not-merge` を付ける。基準・手順・コメント方針は `merge-value-gate`、`final-merge-blocker-review`、および `$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「判定ラベル」を参照する。
 
 判断基準は `$AA_AGENT_DIR/knowledge/review-priority-rubric.md`、記録形式は `$AA_AGENT_DIR/knowledge/aachat-review-doc-schema.md`、GitHub 操作は `$AA_AGENT_DIR/knowledge/github-pr-operations.md` を必要に応じて参照する。
 

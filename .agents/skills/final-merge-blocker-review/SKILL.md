@@ -33,4 +33,8 @@ description: 実装後、重大な問題が残っていないか確認する。U
 
 audit に対象 commit、検証結果、未確認範囲、blocker の有無と根拠を残す。未実行は PASS ではないが、対象外の検証まで一律に blocker としない。必要な証拠が不足する場合は未完了を明示する。push は `pr-push-safety` を参照する。
 
-修正不要でレビュー・必要な検証が完了した場合は、`$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「レビュー完了ラベル」に従い `pr-steward` を付ける。修正した場合は push 後に付ける。
+最終判定は `$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「判定ラベル」に従い、次のいずれかで明確に閉じる：
+
+- **自動マージ可（`pr-steward`）**: 目的達成・blocker 0 件・必要検証と CI が最終 head で完了・人間判断や未達の先行条件なし。修正した場合は push と 4 OID 一致の確認後に `pr-steward` を付ける。修正不要なら push を作らずに付ける。
+- **人間確認待ち（`needs-human`）**: コードが整っていても、不可逆／高リスク migration、破壊的契約変更、課金・データ削除・認証認可・リリース／デプロイ設定の未承認判断、未決の製品／UX 判断、先行リリース・実機確認などのマージ前条件未達、または機密混入疑いが残る場合。`needs-human` を付与し、`pr-steward` があれば外す。Project Ask を作成し、機密混入時を除き GitHub PR コメントへ理由と解除条件を投稿する。
+- **却下・自動マージ不可（`do-not-merge`）**: 未解決の P0/P1、自動修正上限超過、価値に対して不釣り合いな複雑さ・patch-on-patch、必要な検証が成立しない等、このままマージすべきでない場合。`do-not-merge` を付与し、`pr-steward` があれば外し、GitHub PR コメントへ理由と再提出条件を投稿する。
