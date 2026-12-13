@@ -223,6 +223,7 @@ permission failure を未計測や PASS に読み替えず、その operation �
 - 大きなファイルを module に分割しつつ意味も変える PR は、テスト移動 commit 後の旧ファイル（`git show <rev>:<path>`）と新 module を関数単位で正規化 diff すると、主張された変更と隠れた変更を分けて確認できる。
 - Frontend checks のログが Biome の終了メッセージだけに短縮されていたら、`pnpm --dir web exec biome check --diagnostic-level=error .` でエラー箇所を得る。失敗 head の対象ファイルを、その CI が使った base と照合して、統合で取り込まれた失敗か判別する。
 - aachat の Rust checks が成功しても、ログに `not_applicable: ... server-integration (reason: not required by plan)` とあれば実DB統合テストは実行されていない。DB保存経路を変えるPRでは、repo の隔離DB runner（Macでは `macos-rust-linker.md` の wrapper 経由）で対象テストをローカル実行する。nextest の `--profile ci` は成功したテスト名を出さないため、追加テストの実行を名前で示すときは `--status-level pass` を付ける。
+- aachat の実 CLI を起動する統合テスト（Task の `project_cli_in` など）は、隔離 DB runner の前に、対象 head の同じ Cargo target で `bash dev/scripts/with-local-rust-validation-env.sh -- cargo build --locked -p aachat --bin aachat --bin chat` を実行する。`tests/support.rs` はテストバイナリと同じプロファイルの出力先から CLI を探すため、PATH 上のインストール済み CLI では代用できない。詳細は repo の `docs/reference/server-integration-tests.md` を参照。
 - 不明な CI 失敗を解消するために無制限な修正 push を繰り返さない。
 - 中断時は branch、未コミット差分、完了済み作業、未完了作業、再開手順を aachat shared document に記録する。
 
