@@ -59,6 +59,7 @@ opt-in比較へ破損処理を追加するとき、通常readerのtyped decode�
 - fetch mockを複数回使う場合はrequestごとに新しい`Response`を返す。同じResponseの再利用によるbody consumed errorを、APIのdecode失敗と混同しない。
 - ReactFlowのfitは実containerの幅と高さ、positive寸法のResizeObserver通知、初回fitとzoom下限の全node boundsで確認する。寸法計算unitやmock wrapperだけで表示成功としない。wheel/zoom testは実際のpaneへ操作を届け、callback発火だけでzoom変更を判断しない。background refetchで選択・focus・読み位置・viewport transformが保持されることも変更範囲に応じて確認する。
 - accessible nameは実際にfocusされるrole button wrapperで確認する。明示`aria-label`を持つwrapperの内側へsr-only文を足しても、そのnameの状態表現は更新されない。実browserのrole/nameとEnter/Space選択を確認し、HTTP mockでのUI証拠、実DB/API証拠、SR音声の確認を区別する。commit前のbrowser結果を最終headへ使う場合は、対象component・関連入力・fixtureの同一性を照合し、挙動を変えた範囲だけ再実行する。
+- 幅変更後の長文スクロールを検証するときは、対象の表示領域が目的の寸法に達してからキーを送る。End と Home の往復は、各操作の完了を確認してから次へ進む。Chromium で実際に移動する場合は入力前に対象要素の `scrollend` を購読できる。末尾の可読性は識別文字列の DOM Range の各矩形が表示領域に縦横とも収まるかで判定する。幅の変化中や連続入力時の結果は別に記録する。
 
 ## 診断を出さない経路の回帰証拠
 
