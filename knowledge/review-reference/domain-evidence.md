@@ -91,3 +91,9 @@ opt-in比較へ破損処理を追加するとき、通常readerのtyped decode�
 
 - `verification-env.py app --runtime` の起動直後に `No agents found` が出たら、専用 API の Dev Owner で `/v1/me/runtime-agents` を確認する。名簿が空なら、対象 head の `db/seed.sql` にある公開テスト用 Agent repo を明示し、専用 Team の Agent 作成 API で Agent を登録する。専用 Project に割り当てると、起動中の launcher が接続できる。環境・認証の準備には対象 head の `docs/reference/verification-env.md` を使う。
 - モデル候補は実 Session で初めて観測される場合がある。対象の各 Agent で短い手動 Session を起動し、完了応答とモデル候補を確認してから Agents 画面で一括変更する。変更前後の Session ID を控え、各 Session の起動時要求、現在の config_options、画面表示を照合する。実行中のモデル変更は、開いたままのヘッダーへの反映と詳細に残る起動時要求を確認できる。
+
+## Project HTML の同期と音声配信
+
+- 新規ファイルを置いた直後は、旧ビルドを配信したまま `delivery.serving_current` が true を返すことがある。通常のファイル監視を通した検証では、期限を決めて HTML 一覧に目的のパスとサイズが現れ、配信が追いつくまで待つ。途中で 404 が出たら、当時の一覧と配信ビルド ID を記録し、更新後の同じ URL で結果を比較する。
+- メンバープレビューと Share HTML の両方で、全量 GET の原本一致、`bytes=0-1` の 206 と先頭 2 バイト、HEAD の全長と空本文を確認する。既存音源の互換性を調べる場合は、旧版で同期したビルドを保持したまま配信側を切り替えた結果と、同じ版を再起動した結果を区別する。
+- ブラウザでは目的の秒が `seekable` に入ること、`seeked` 時の位置、その後の `currentTime` の進行を順に記録する。直リンクは別タブの読み込みを待って再生の進行とダウンロードの有無を確認する。
