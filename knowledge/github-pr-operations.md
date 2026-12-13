@@ -111,6 +111,10 @@ aachatで先行段階の本番反映を確認するときは、直近の成功�
 
 マージ用ループは、PR本文の「merge前の条件」「Draft」記載の照合を済ませたPRだけを対象にする。新規ラベル分を「表示しつつ同じループでマージ」すると、条件を読む前にマージされる。条件が残るPRは、マージ対象headでの充足がauditに記録されているか先に確認する。main へのpushではCIが走らないので、統合後の確認は最終mainをcheckoutして高速チェックで行い、先に `pnpm --dir web install --frozen-lockfile` を実行する（取り込んだPRが依存を追加していると型エラーに見える）。検証中にもラベルは増えるため、一覧の再取得は検証完了後にも行う。
 
+管理者マージの送信後に fetch が通信エラーや `cannot lock ref 'refs/remotes/origin/main'` で失敗したら、マージを再送せずに成否を照合する。共通ロックを取得している場合は結果が分かるまで保持する。`gh pr view <番号> --json state,headRefOid,mergeCommit` と `git fetch --no-tags --refmap= origin refs/heads/main` を使う。空の refmap で共有の追跡 ref を更新せずに取得できる。成功直後の `git rev-parse FETCH_HEAD` を保存し、MERGED、検証済み head、マージコミットの main への包含を確認する。通常の二親マージなら `git show -s --format='%P %T' <merge-oid>` で両親と試験マージの tree も照合し、取得時の SHA で自分のロックを解放する。
+
+aachat の Session で最終 main を detached HEAD で検証する場合は、開始時のブランチと OID を先に記録する。detached のまま終了すると、提出済みでも workspace の観測が `work_boundary_unknown` になる。検証した OID と提出記録を残し、作業ツリーが clean、現在の HEAD がリモートに反映済み、開始時の Session ブランチが元の OID のままで他の worktree に使われていないことを確認してから、`git switch <開始時のSessionブランチ>` で戻す。観測のための空コミットや追加 push は不要。
+
 複数PRの競合解消を並行して検証するときは `git worktree add` でPRごとのworktreeを作り、Cargoのtargetもworktreeごとに分ける。`CARGO_TARGET_DIR` を共有するとworkspace memberの成果物が衝突し、存在する関数が「not found」になる偽のコンパイルエラーが出る。macOSで `launcher::runtime::prepare` / `startup` のテストが一時ディレクトリのsymlinkで落ちる場合は `TMPDIR=$(cd "$TMPDIR" && pwd -P)` で再実行する。Rustの統合テストtargetは `server_integration` で、`session_command_integration` などはそのmodule。
 
 ## 古い分岐点と PR 差分を区別する
