@@ -219,6 +219,7 @@ permission failure を未計測や PASS に読み替えず、その operation �
 - conflict は通常 workflow では解消せず停止する。対象 PR の明示的な merge 依頼がある場合だけ、`$AA_AGENT_DIR/knowledge/human-approval-policy.md` の限定条件に従う。
 - CI 失敗は、自分の変更起因か、既存失敗か、flaky / infra / permission / external service かを分類する。
 - main 取り込み後は、統合した tree を CI と同じ範囲で検査すると、main 由来のエラーも拾える。aachat の Frontend checks は `bash dev/scripts/check.sh quick web` で全体の Biome と型検査を実行する。
+- Rust の共有構造体に必須フィールドを追加したら、統合後の tree で Desktop など別 crate とテスト用の初期化箇所も確認する。検証中に main が進んだら、追加された構造体リテラルも見直す。Git が競合なく統合できても、初期化漏れで E0063 になる。通常の利用箇所は `cargo check --workspace --lib --bins`、`#[cfg(test)]` 内は利用側の `cargo test --locked -p <crate> --lib` または `--bin <name>` で確認できる。
 - aachat の PR CI「Rust checks」は `check.sh quick rust` と列挙した少数の contract test だけを実行し、clippy と大半の `cargo test`（例: `launcher::runtime::`）を skip する。Rust の挙動を変える PR では、CI の成功を対象テストの実行証拠にせず、ローカルで該当 module の test と `cargo clippy -p <crate> --tests -- -D warnings` を実行し、実行件数を記録する。
 - aachat の `server_integration` は Cargo.toml の `required-features` で制御される。`--tests` だけではこの target が外れるため、対象を変更したら `bash dev/scripts/with-local-rust-validation-env.sh -- cargo clippy --locked -p aachat-server --features integration-db-tests --test server_integration -- -D warnings` で検査できる。CLI テストも変更した場合は `-p aachat -p aachat-server --tests --features integration-db-tests` で両方を含められる。実 DB テストが成功しても、追加したテスト自体に名前の類似や長すぎる関数の警告が残ることがある。
 - 大きなファイルを module に分割しつつ意味も変える PR は、テスト移動 commit 後の旧ファイル（`git show <rev>:<path>`）と新 module を関数単位で正規化 diff すると、主張された変更と隠れた変更を分けて確認できる。
