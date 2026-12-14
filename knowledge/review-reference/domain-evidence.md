@@ -54,6 +54,7 @@ opt-in比較へ破損処理を追加するとき、通常readerのtyped decode�
 
 ## React Query と実ブラウザーの表示証拠
 
+- コンテナクエリで操作欄の幅が切り替わる場合、サイドバーを含むレイアウトで対象コンテナの実幅が境界の直前・直後になるように測る。内側だけに横スクロールが生じると、ページ全体の幅は正常でも保存ボタンが欠ける。対象パネルの `scrollWidth` と `clientWidth` を比較し、初期表示で全体が見えるべきボタンは Playwright がクリック時に自動スクロールする前に `toBeInViewport({ ratio: 1 })` で確認する。
 - 閲覧などの連続可視時間は、hook単体だけでなく実componentの本文DOM交換・編集・error fallback・source回復を通して確認する。loadeddataの過去の成功だけで現在の内容表示を推定しない。表示終了でobserver/timerが止まり、再表示の現在elementと新しい連続時間で再開すること、同instanceの既送信は重複しないことを観測する。
 - tracked propertiesを使うqueryのhook testでは、render callbackが確認対象の`data`も読むようにする。`fetchNextPage()`の返り値とcacheには次pageがあるのに`result.current`が更新されない場合、testが`isSuccess`だけを読んで通知対象を限定していないか確認する。test内でquery resultをspreadして観測する方法も使える。先にcache・返り値・購読を照合し、製品へ`notifyOnChangeProps`の変更や強制rerenderを足さない。
 - fetch mockを複数回使う場合はrequestごとに新しい`Response`を返す。同じResponseの再利用によるbody consumed errorを、APIのdecode失敗と混同しない。
