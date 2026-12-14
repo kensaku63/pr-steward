@@ -17,6 +17,12 @@
 - legacy clientの不完全snapshotではdeactivateを省略してよいが、source watermarkや世代判定を迂回してはならない。stale snapshotは既存rowの復活だけでなく、削除済みの未登録rowのinsertもno-opでなければならない。
 - payload budgetのため本文を省略する場合、hashやdigestが変わったrowに旧cacheを残さない。metadataだけでbudgetを超える場合も主要処理を停止させず、無効なpartial reportを送らない挙動を境界testで固定する。
 
+## TanStack Query の初回取得と更新通知
+
+- Query Core 5.90.20 では、データがまだないときに `invalidateQueries` が進行中の初回取得を再利用し、後着の旧応答が fresh になる場合がある。対象の依存版と実際の購読条件で、初回取得中とデータ取得済みの両方を試す。
+- 実 hook と QueryClient を使い、初回 HTTP 応答だけを保留する。更新成功と通知を単独・連続で発生させ、新しい値が表示元に届いてから、取消を無視した旧応答を完了させる。両時点で一覧・詳細の値と fetchStatus を確認する。取得済みの対照には初期データを入れ、初回取得を再読回数に含めない。
+- 取消後は fetchStatus が idle に戻る。再読対象を fetching で選んでいないか、初回応答前に未知の属性で詳細を除外していないか確認する。未購読、別スコープ、詳細キー配下の履歴などを意図せず取り消さないことも確かめる。
+
 ## DB lock順の変更と既存mutation
 
 - lock順を揃える変更では、変更したfinish/admit/expireだけでなく、同じrowを保持する既存mutationも確認する。INSERTの外部キー検査による参照先rowのKEY SHAREなど、SQLに明示されないlockを含める。turn→owner、owner→conversation、conversation→turnのような三者cycleは、各二者だけの試験では見落とす。
