@@ -92,6 +92,11 @@ opt-in比較へ破損処理を追加するとき、通常readerのtyped decode�
 - `verification-env.py app --runtime` の起動直後に `No agents found` が出たら、専用 API の Dev Owner で `/v1/me/runtime-agents` を確認する。名簿が空なら、対象 head の `db/seed.sql` にある公開テスト用 Agent repo を明示し、専用 Team の Agent 作成 API で Agent を登録する。専用 Project に割り当てると、起動中の launcher が接続できる。環境・認証の準備には対象 head の `docs/reference/verification-env.md` を使う。
 - モデル候補は実 Session で初めて観測される場合がある。対象の各 Agent で短い手動 Session を起動し、完了応答とモデル候補を確認してから Agents 画面で一括変更する。変更前後の Session ID を控え、各 Session の起動時要求、現在の config_options、画面表示を照合する。実行中のモデル変更は、開いたままのヘッダーへの反映と詳細に残る起動時要求を確認できる。
 
+## 実 Session の添付を切り分ける
+
+- macOS の Claude で再ログインを依頼する前に、Launcher が選んだ CLI と設定先で `auth status` を確認する。診断用の `env -i` で `USER` を落とすと、同じ HOME・CLI・CLAUDE_CONFIG_DIR でも未ログインと表示された例がある。通常起動時の USER を保持し、認証情報をコピーしない。
+- 添付原本はターン終了時に消えることがある。実行中に配置先のモード・バイトを確認し、別途、社員の回答を workspace 外に保持した期待値と照合する。配置成功後の `session/prompt` が -32602 なら、送信型を実際にシリアライズして受信側の参照先と比べる。Serde の `rename_all = "camelCase"` で `_meta` が `meta` になると、Claude は `/_meta/aachatTurnInputDirectory` を読めない。他の runtime が成功してもこの経路は個別に検証する。
+
 ## Project HTML の同期と音声配信
 
 - 新規ファイルを置いた直後は、旧ビルドを配信したまま `delivery.serving_current` が true を返すことがある。通常のファイル監視を通した検証では、期限を決めて HTML 一覧に目的のパスとサイズが現れ、配信が追いつくまで待つ。途中で 404 が出たら、当時の一覧と配信ビルド ID を記録し、更新後の同じ URL で結果を比較する。
