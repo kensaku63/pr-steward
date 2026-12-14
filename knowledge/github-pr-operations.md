@@ -226,6 +226,7 @@ permission failure を未計測や PASS に読み替えず、その operation �
 - CI 失敗は、自分の変更起因か、既存失敗か、flaky / infra / permission / external service かを分類する。
 - main 取り込み後は、統合した tree を CI と同じ範囲で検査すると、main 由来のエラーも拾える。aachat の Frontend checks は `bash dev/scripts/check.sh quick web` で全体の Biome と型検査を実行する。
 - Web の競合解消後は、自動統合されたファイルにも注意する。表示条件を `A && ...` から `(A || B) && ...` に広げると、A が保証していた値の存在を B は保証しないことがある。実行した画面テストが通っても型検査で検出できるため、push 前に統合後の `quick web` を実行する。逆に quick では Vitest は走らない。共通レンダラーや操作先を変えた場合、main 側で追加された利用画面の DOM テストも対象に含める。
+- 仮統合した tree の Web を別ディレクトリで検証するとき、`git archive` で `web/` だけを展開すると、Blueprint の DOM テストや型検査が repo 内の JSON を読めず失敗する。可能なら同じ tree 全体を展開する。範囲を絞る場合は `crates/server/src/business/design/schema.json`、`crates/server/tests/fixtures/`、`dev/fixtures/`、`docs/brand/characters/catalog.json` などの import 先も含める。TS2307 と型推論エラーが併発したら、まず不足ファイルが元の tree にあるか照合する。
 - 複数 PR の CI 待ちに仮統合した場合、検証した `git rev-parse 'HEAD^{tree}'` を記録し、実際のマージ順が変わったら最終 main の tree と照合する。一致すれば追跡ファイルの内容は同じ。異なる場合は `git diff <検証したtree> <最終mainのOID>` で差分を確認し、影響する検証をやり直す。各 PR の head・マージコミット・main への包含は別に確認する。
 - Rust の共有構造体に必須フィールドを追加したら、統合後の tree で Desktop など別 crate とテスト用の初期化箇所も確認する。検証中に main が進んだら、追加された構造体リテラルも見直す。Git が競合なく統合できても、初期化漏れで E0063 になる。通常の利用箇所は `cargo check --workspace --lib --bins`、`#[cfg(test)]` 内は利用側の `cargo test --locked -p <crate> --lib` または `--bin <name>` で確認できる。
 - base 側で Wire 型に必須項目が増え、PR 側がその型のサンプルを追加した場合は、統合後の tree で Web の mock と CLI の JSON テストデータも照合する。Web は `bash dev/scripts/check.sh quick web` で型の不足を検出できる。Rust の `json!` は生成時に必須項目を検査しないため、その値を実際の型へ読み込むテストまで実行する。
