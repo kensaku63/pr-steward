@@ -14,6 +14,7 @@
 ## Rolling compatibility と snapshot freshness
 
 - client / server、CLI / API のように別々に配備される契約変更では、release順を証拠として確認し、new client → old server と old client → new server の両方向をcontract testで固定する。片方向だけの互換性はrolling releaseの安全性を証明しない。
+- 共通スキルの廃止では、配布済み CLI が送る `skill_usage` とサーバーの `validate_skill_ref` を照合する。配布ファイルを参照の検証にも使うと、削除後に旧名の利用記録が拒否され、応答を含むターン全体がロールバックし得る。旧名を使うテストを一律に改名せず、新規配布からの除外、旧名での保存と再送、未登録名の拒否を分けて確認する。
 - legacy clientの不完全snapshotではdeactivateを省略してよいが、source watermarkや世代判定を迂回してはならない。stale snapshotは既存rowの復活だけでなく、削除済みの未登録rowのinsertもno-opでなければならない。
 - payload budgetのため本文を省略する場合、hashやdigestが変わったrowに旧cacheを残さない。metadataだけでbudgetを超える場合も主要処理を停止させず、無効なpartial reportを送らない挙動を境界testで固定する。
 
