@@ -39,6 +39,7 @@ push 前チェックは `$AA_AGENT_DIR/.agents/skills/pr-push-safety/SKILL.md` �
 - 同一 PR / 同一セッションの自動 fix-and-push は最大 3 回までとする。回数は対象 Project の audit record shared document に記録する。
 - push 失敗時は原因を分類し、勝手に force push しない。
 - `git push origin HEAD:refs/heads/<pr-head>` のような明示 refspec push は local remote-tracking ref を更新しない。push 後は remote branch と `refs/pull/<pr>/head` を session 用 ref へ再 fetch し、local commit、remote branch、GitHub `headRefOid`、PR ref の OID 一致と containment を確認する。終了時の local handoff 観測に古い snapshot を残さない。
+- zsh で fetch の refspec を組み立てるときは `"refs/heads/${branch}:refs/remotes/origin/${snapshot}"` のように変数を波括弧で囲む。`$branch:refs` は `:r` が修飾子として解釈され、参照名が壊れる。push 成功後の fetch で remote ref が見つからなければ、展開後の refspec と `git ls-remote` の結果を照合し、誤展開なら fetch だけをやり直す。
 - GitHubへのpushとSession成果の記録は別の結果として扱う。現行 `aachat/contracts/git.md` と `chat result report --help` に従い、既存PRへのpush後はPR URLをrefで一度報告する。PRを報告すれば別のpush報告は不要。既に記録済みならsummaryだけ更新できる。
 - occupied-headのsession-scoped fallbackでもPR refの報告形式は同じ。実際のlocal branch、remote push target、完全SHA、4箇所のOID照合はProject auditへ残す。reportはlocal GitやGitHubを読まず、記録の受理だけではpush成功やPR head一致を証明しない。
 
