@@ -49,6 +49,12 @@ push 前チェックは `$AA_AGENT_DIR/.agents/skills/pr-push-safety/SKILL.md` �
 - PRのないpushは実際のremote branchを `git-branch:<owner/repo>:<branch>` のrefで報告する。旧 `delivery` objectや `source_branch` / `pushed_to` をreport payloadへ追加しない。unknown field等で部分失敗した場合は成功済み項目を再送せず、現行helpとcontractに照合して未記録分だけ扱う。retry_fileが返った場合は固定payloadを `--retry-stdin` で再送する。report失敗を理由に正しいpushやPR作成を繰り返さない。
 - `WorkBoundaryUnknown` などでGit観測自体が拒否された場合は、記録の形を変えただけで解決済みにしない。同じGitHub mutation、branch切替、tracking設定を繰り返さず、local / remote branch / PR ref / GitHub `headRefOid` の一致と報告エラーをauditへ残す。成果未記録をpush成功と区別し、platform issueは `chat report` で報告する。終了時に `pull_request_not_created` / `unexpected_target` が出ても、実PRと4箇所のOID一致を確認済みなら既存PRを作り直したり正しいpushを繰り返したりしない。
 
+## 監査記録の同期と Session 終了
+
+監査文書を更新した直後は、`chat doc check` の成功や既存文書への `chat result report` の受理だけでは最新版の保存を確認できない。`chat session finish` の前に `chat doc search "<文書ID>"` で保存済みの summary と updated_at を確認する。最終判定を summary に反映しておくと、検証中の版と区別できる。
+
+終了処理中の 403 で `_errors.md` に Session closing が出た場合は、ローカルの最終稿を残し、Asset Wrap-Up で再同期後の保存内容と診断の解消を確認する。同期確認のために提出済みの PR や成果を再送する必要はない。
+
 ## preflight と mutation の実行gate
 
 shellやtoolのpreflight失敗は、呼出し側の例外とは限らない。通常push、PR本文更新、label等の依存操作は、返却されたexit codeまたは成功fieldを明示的に判定し、非成功ならその操作を開始しない。複数toolを順にawaitするだけではgateにならない。preflightを表示してから無条件にmutationを呼ぶ構成を避ける。
