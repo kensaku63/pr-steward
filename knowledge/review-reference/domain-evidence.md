@@ -4,6 +4,8 @@
 
 ### Online migration の evidence boundary
 
+- PostgreSQL の列追加中に旧プロセスが稼働する場合、`SELECT *` と書き込みの `RETURNING *` の両方を確認する。隔離 DB の同じ接続で旧版と先行修正版の実 SQL を PREPARE・実行し、各取引を終えてロックを解放する。別接続で列追加を確定し、最初の接続で再準備せず再実行する。旧版で結果型変更エラー（0A000）が再現するか、修正版で既存の行型に必要な列名・型・値が保たれるかを照合する。
+- 返却列を先に固定した場合、後続 PR の仮統合で新しい行型と SELECT・RETURNING の列リストを突き合わせる。Git が自動統合できても新列の取得漏れは残り得る。旧 SQL を使う全プロセスの切替と後続版の読取試験は分けて確認する。
 - release risk が staged expand、validation、cleanup の transition にある場合、HEAD 適用後に fixture を作る final-schema test だけでは十分としない。migration 直前の schema に既存の正当な row を置き、実際の timestamp migration 列を境界ごとに通す upgrade test を優先する。
 - deploy planner、retirement commit の ancestry、migration header は release 順の前提を証明するが、DB 内の transition behavior の証拠ではない。両者を代替関係にせず、planner gate と DB integration test の責務を分ける。
 - `NOT VALID` constraint では、追加直後の `convalidated = false` と新規不正 write の拒否を同時に確認する。validation 後の既存 row 保持、legacy protection の存続、cleanup migration でだけ旧 constraint が消えることまで DB catalog と DML で観測する。
