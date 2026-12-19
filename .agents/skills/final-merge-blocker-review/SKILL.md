@@ -35,8 +35,10 @@ description: 実装後、重大な問題が残っていないか確認する。U
 
 audit に対象 commit、検証結果、未確認範囲、blocker の有無と根拠を残す。未実行は PASS ではないが、対象外の検証まで一律に blocker としない。必要な証拠が不足する場合は未完了を明示する。push は `pr-push-safety` を参照する。
 
-最終判定は `$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「判定ラベル」に従い、次のいずれかで明確に閉じる：
+未完了なら `$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「対応中の扱い」に従う。修正・検証が可能な間や CI・実機・先行版の反映待ちは、新しい判定ラベルを付けず、未検証の `pr-steward` を外す。担当と再開条件を記録して追跡する。既存の停止ラベルの解除条件は維持する。
+
+結論が出たら同手順の「判定ラベル」に従う。
 
 - **自動マージ可（`pr-steward`）**: 目的達成・blocker 0 件・必要検証と CI が最終 head で完了・人間判断や未達の先行条件なし。修正した場合は push と 4 OID 一致の確認後に `pr-steward` を付ける。修正不要なら push を作らずに付ける。
-- **人間確認待ち（`needs-human`）**: コードが整っていても、不可逆／高リスク migration、破壊的契約変更、課金・データ削除・認証認可・リリース／デプロイ設定の未承認判断、未決の製品／UX 判断、先行リリース・実機確認などのマージ前条件未達、または機密混入疑いが残る場合。`needs-human` を付与し、`pr-steward` があれば外す。Project Ask を作成し、機密混入時を除き GitHub PR コメントへ理由と解除条件を投稿する。
+- **人間確認待ち（`needs-human`）** は人間にしかできない判断・操作・情報提供が必要なとき、人間の明示保留、機密混入疑いに限る。`$AA_AGENT_DIR/knowledge/human-approval-policy.md` に従い、重複質問を避け、回答後の再開を手配する。停止時は `pr-steward` を外し、理由と解除条件を PR にコメントする。機密混入疑いは公開せず値を伏せた Project Ask のみとする。
 - **却下・自動マージ不可（`do-not-merge`）**: 未解決の P0/P1、自動修正上限超過、価値に対して不釣り合いな複雑さ・patch-on-patch、必要な検証が成立しない等、このままマージすべきでない場合。`do-not-merge` を付与し、`pr-steward` があれば外し、GitHub PR コメントへ理由と再提出条件を投稿する。

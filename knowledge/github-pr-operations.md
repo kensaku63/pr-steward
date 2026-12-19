@@ -64,18 +64,24 @@ shellやtoolのpreflight失敗は、呼出し側の例外とは限らない。�
 
 ## 判定ラベル（`pr-steward` / `needs-human` / `do-not-merge`）
 
-PR Steward は、レビュー・検証の結論に応じて対象 PR に次のいずれかの判定ラベルを付ける。自動マージはフェイルクローズで運用し、迷った場合は `pr-steward` を付けず `needs-human` に倒す。
+不明点が残る間は自動マージ不可。`$AA_AGENT_DIR/knowledge/human-approval-policy.md` に従い、人間への依頼が必要かをマージ可否と分けて判定する。
 
 | ラベル | 意味 | 付ける条件 |
 |---|---|---|
 | `pr-steward` | レビュー完了・自動マージ可 | 価値確認済み、未解決 blocker 0 件、必要な検証と CI が最新 head で完了、人間判断や未達の先行条件なし。修正した場合は最終 push と 4 OID 一致の確認後に付ける。修正不要なら push を作らずに付ける。 |
-| `needs-human` | 人間確認待ち・自動マージ保留 | 不可逆／高リスク DB migration、公開 API/CLI/MCP/Wire の破壊的変更、課金・データ削除・認証認可・リリース／デプロイ設定の未承認変更、仕様未決のプロダクト／UX 判断、先行リリースや実機確認などのマージ前条件未達、人間の明示保留、または secret 混入疑い。 |
-| `do-not-merge` | 却下・自動マージ不可 | 方針違反、目的不明、既存実装／他 PR との重複、実験・デバッグ・未完成、価値に対して不釣り合いな複雑さ・patch-on-patch、未解決の P0/P1、自動修正上限超過、検証不能など、このままマージすべきでない状態。 |
+| `needs-human` | 人間の対応待ち | 既存承認と証拠を調べても人間にしかできない判断・操作・情報提供が必要な場合、人間の明示保留、または機密混入疑い。 |
+| `do-not-merge` | 却下・自動マージ不可 | 方針違反、目的不明、既存実装／他 PR との重複、実験・デバッグだけの変更、価値に対して不釣り合いな複雑さ・patch-on-patch、未解決の P0/P1、自動修正上限超過、検証不能など、このままマージすべきでない状態。 |
 
-排他と解除のルール:
+### 対応中の扱い
+
+- CI の不足・失敗、競合、Draft の残作業、実機検証、先行 PR や配布の反映待ち、調査可能な文脈不足だけでは判定を確定しない。新しい判定ラベルは付けず、未検証の `pr-steward` は外す。承認範囲内で修正・検証を続ける。解決不能と判断した場合は根拠とともに再判定する。
+- 既存の共有 audit に PR、対象 head、残作業、担当 Session、次に確認する条件・時点と証拠の所在を残す。CI は利用可能なら `chat wait create --github-run` で追跡し、登録できなければ担当または定時確認へ引き継ぐ。待機・引き継ぎの受付だけで完了扱いしない。
+- 再開時は回答、担当の稼働状況、実際の条件、最新 head を照合する。担当がいれば重複起動しない。変化がなければ同じ質問・コメントを繰り返さない。
+
+### 排他と解除
 
 - `needs-human` または `do-not-merge` を付けるときは、`pr-steward` を付けない。すでに `pr-steward` が付いていれば同時に外す。
-- 進行中（調査・修正設計・実装の handoff 中など）は判定ラベルを付けない。handoff の受付だけでは完了にしない。
+- 上記の対応中の扱いは、既存の停止ラベルの解除や明示保留中の作業再開を許可しない。
 - `do-not-merge` と `needs-human` の解除は、原則人間、または人間の明示的な承認（Ask 回答等）を得た Steward のみが行う。別セッションの自動レビューが勝手に剥がさない。
 - `do-not-merge`・`needs-human` に加え、既存の `blocked`・`needs-design` も自動マージ側のハード拒否ラベルとして扱う。
 
@@ -93,7 +99,7 @@ repository にラベルが存在しないことを確認した場合だけ作成
 ```bash
 gh label create pr-steward --repo <owner/repo> --color 0E8A16 --description "Reviewed and completed by PR Steward"
 gh label create do-not-merge --repo <owner/repo> --color B60205 --description "Do not auto-merge: rejected or unsafe by PR Steward"
-gh label create needs-human --repo <owner/repo> --color D93F0B --description "Hold auto-merge: awaiting human decision or pre-merge condition"
+gh label create needs-human --repo <owner/repo> --color D93F0B --description "Hold auto-merge for human action, explicit hold or suspected secret"
 ```
 
 ### 停止ラベル付与時の GitHub PR コメント（自動投稿）
@@ -110,7 +116,7 @@ gh label create needs-human --repo <owner/repo> --color D93F0B --description "Ho
 
 ## 段階リリースを含む一括マージ
 
-ラベル指定で一括マージするときは、各PRの停止ラベル、Draft状態、現在のbase、Steward audit の検証済み head SHA、PR本文に記載された先行リリース条件を照合する。`do-not-merge`・`needs-human`・`blocked`・`needs-design` のいずれかが1つでも付いた PR は、`pr-steward` の有無にかかわらず無条件で見送る（停止ラベルは人間または明示承認なしに解除しない）。後続が先行PRのブランチをbaseにしていると、そこへのマージで後続の差分まで先行PRに取り込まれる。先行段階の本番反映が明示条件なら、条件が満たされるまで後続を `needs-human` または Draft のまま残し、既定の取り込み先と再開条件をauditに記録する。
+ラベル指定で一括マージするときは、各PRの停止ラベル、Draft状態、現在のbase、Steward audit の検証済み head SHA、PR本文に記載された先行リリース条件を照合する。`do-not-merge`・`needs-human`・`blocked`・`needs-design` のいずれかが1つでも付いた PR は、`pr-steward` の有無にかかわらず無条件で見送る（停止ラベルは人間または明示承認なしに解除しない）。後続が先行PRのブランチをbaseにしていると、そこへのマージで後続の差分まで先行PRに取り込まれる。先行段階の本番反映が明示条件なら、後続を自動マージ対象にせず、取り込み先と再開条件を audit に記録し、反映証拠を追跡する。
 
 aachatで先行段階の本番反映を確認するときは、直近の成功したProduction Deployの `production-release-state/target_sha` を取得し、必要な先行コミットがそのSHAに含まれるか `git merge-base --is-ancestor` で確認する。マージ結果、PR CI、本番反映はそれぞれの証拠を記録する。
 

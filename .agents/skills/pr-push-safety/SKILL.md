@@ -37,6 +37,6 @@ push 前に次を必ず確認する。1 つでも満たせない場合は push �
 ## 4. push 後
 
 - push した commit hash を audit record doc に記録する。
-- レビューと必要な修正・検証が完了し、最終 push の remote / GitHub HEAD 一致を確認したら、`$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「レビュー完了ラベル」に従い `pr-steward` を付ける。
+- 最終 push 後、local・remote branch・PR ref・GitHub head の一致を確認し、`$AA_AGENT_DIR/knowledge/github-pr-operations.md` の「判定ラベル」に従う。最新 head のレビュー・必要な検証・CI と先行条件が揃い、停止理由と停止ラベルがない場合のみ `pr-steward` を付ける。
 - PR コメントの投稿が依頼範囲に含まれ、final push の remote / PR exact OID を確認したら `$AA_AGENT_DIR/.agents/skills/comment-pr-fixes/SKILL.md` を読み、解決した問題と修正方法を GitHub PR コメントへ投稿する。途中の push では実行しない。
 - 中断・停止した場合は branch、未コミット差分、完了済み作業、未完了作業、再開手順を shared document に記録する。
