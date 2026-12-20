@@ -94,6 +94,8 @@ gh pr view <pr-number-or-url> --repo <owner/repo> --json headRefOid,labels
 
 取得した HEAD が検証対象と一致し、期待するラベル状態（停止ラベル付与時は `pr-steward` 不在）であることを確認して audit に記録する。すでに同じ状態なら再付与は不要。ラベルは Steward の判定記録であり、GitHub の approve / merge を代替しない。
 
+完了時のマージが明示的に委任されている場合は、修正の有無を問わず、最終担当が `pr-steward` の読み戻しに続けて同じ Session で対象 PR のマージ手順を実行する。現行の Project 手順で指定されたロックを取得し、送信直前に最新 base・検証済み head・ラベル・保留・レビュー・CI・先行条件・競合の有無を再確認する。対象 head を固定し、MERGED・merge commit・base への包含を照合する。結果不明時は再送しない。マージ結果または見送り理由と再開担当を共有 audit に記録する。
+
 repository にラベルが存在しないことを確認した場合だけ作成し、付与を再試行する。既存ラベルの色・説明は上書きしない。
 
 ```bash
@@ -124,7 +126,7 @@ aachatで先行段階の本番反映を確認するときは、直近の成功�
 
 マージ用ループは、PR本文の「merge前の条件」「Draft」記載の照合を済ませたPRだけを対象にする。新規ラベル分を「表示しつつ同じループでマージ」すると、条件を読む前にマージされる。条件が残るPRは、マージ対象headでの充足がauditに記録されているか先に確認する。main へのpushではCIが走らないので、統合後の確認は最終mainをcheckoutして高速チェックで行い、先に `pnpm --dir web install --frozen-lockfile` を実行する（取り込んだPRが依存を追加していると型エラーに見える）。検証中にもラベルは増えるため、一覧の再取得は検証完了後にも行う。
 
-定時マージで現行 main の共通ロックを取得したら、送信前に `git ls-remote --refs https://github.com/kensaku63/aachat.git refs/heads/main refs/heads/ops/main-release-lock` で両方の先端を一度に読める。ref 名で照合し、main は仮統合時の SHA、ロックは今回の取得 SHA と一致することを確認する。PR の `baseRefOid` は現在の main より古いことがある。参照の欠落・不一致や所有権不明のまま送信しない。ロックの取得・解放は現行のリリース手順に従い、取得失敗やデプロイ状態不明ならその回は見送る。
+管理者マージで現行 main の共通ロックを取得したら、送信前に `git ls-remote --refs https://github.com/kensaku63/aachat.git refs/heads/main refs/heads/ops/main-release-lock` で両方の先端を一度に読める。ref 名で照合し、main は仮統合時の SHA、ロックは今回の取得 SHA と一致することを確認する。PR の `baseRefOid` は現在の main より古いことがある。参照の欠落・不一致や所有権不明のまま送信しない。ロックの取得・解放は現行のリリース手順に従い、取得失敗やデプロイ状態不明ならその回は見送る。
 
 管理者マージの送信後に fetch が通信エラーや `cannot lock ref 'refs/remotes/origin/main'` で失敗したら、マージを再送せずに成否を照合する。共通ロックを取得している場合は結果が分かるまで保持する。`gh pr view <番号> --json state,headRefOid,mergeCommit` と `git fetch --no-tags --refmap= origin refs/heads/main` を使う。空の refmap で共有の追跡 ref を更新せずに取得できる。成功直後の `git rev-parse FETCH_HEAD` を保存し、MERGED、検証済み head、マージコミットの main への包含を確認する。通常の二親マージなら `git show -s --format='%P %T' <merge-oid>` で両親と試験マージの tree も照合し、取得時の SHA で自分のロックを解放する。
 
